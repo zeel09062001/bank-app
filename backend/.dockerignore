@@ -1,3 +1,7 @@
 target
 .idea
 *.iml
+target/*
+!target/app.jar
+.idea
+*.iml
