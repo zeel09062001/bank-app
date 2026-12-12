@@ -50,7 +50,7 @@ pipeline {
                     sh '''
 
                         $SCANNER_HOME/bin/sonar-scanner \
-                        -Dsonar.organization=zeel \
+                        -Dsonar.organization=zeel09062001 \
                         -Dsonar.projectKey=zeel09062001_novabank \
                         -Dsonar.projectName=novabank \
                         -Dsonar.sources=backend/src/main/java,frontend/server.js,frontend/public \
