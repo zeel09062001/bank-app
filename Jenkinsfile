@@ -1,6 +1,10 @@
 pipeline {
     agent any
 
+    tools {
+        maven 'maven'
+    }
+
     stages {
         stage('checkout from git') {
             steps {
@@ -8,12 +12,15 @@ pipeline {
                 echo 'Building...'
             }
         }
-        /*stage('Test') {
+        stage('maven compile') {
             steps {
-                echo 'Testing...'
+                echo 'This is maven compile stage'
+                directory('backend') {
+                    sh 'mvn -B compile'
+                }
             }
         }
-        stage('Deploy') {
+        /*stage('Deploy') {
             steps {
                 echo 'Deploying...'
             }
