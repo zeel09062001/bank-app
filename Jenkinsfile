@@ -46,7 +46,7 @@ pipeline {
                 SCANNER_HOME = tool 'sonarscanner'
             }
             steps {
-                withSonarQubeEnv('sonarqube') {
+                withSonarQubeEnv('sonarserver') {
                     sh '''
 
                         $SCANNER_HOME/bin/sonar-scanner \
