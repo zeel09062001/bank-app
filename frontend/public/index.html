@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NovaBank</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="layout">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="logo">N</div>
+        <span>NovaBank</span>
+      </div>
+
+      <div class="side-section">
+        <div class="side-head">
+          <span>Accounts</span>
+          <button class="icon-btn" id="open-account-btn" title="Open new account">＋</button>
+        </div>
+        <div id="account-list" class="account-list"></div>
+      </div>
+
+      <div class="side-foot">
+        <div class="status" id="status"><span class="dot"></span><span id="status-text">Connecting…</span></div>
+        <div class="meta">Pod <code id="pod-name">—</code></div>
+        <div class="meta"><code id="db-info">—</code></div>
+      </div>
+    </aside>
+
+    <!-- Main -->
+    <main class="main">
+      <header class="main-head">
+        <div>
+          <p class="greeting" id="greeting">Welcome</p>
+          <h1>Overview</h1>
+        </div>
+        <div class="summary">
+          <div><span class="label">Total deposits</span><span class="val" id="sum-total">₹0</span></div>
+          <div><span class="label">Accounts</span><span class="val" id="sum-accounts">0</span></div>
+          <div><span class="label">Transactions</span><span class="val" id="sum-txns">0</span></div>
+        </div>
+      </header>
+
+      <section id="empty-state" class="empty hidden">
+        <div class="empty-card">
+          <div class="empty-icon">🏦</div>
+          <h2>Open your first account</h2>
+          <p>Create a savings or current account to start depositing, withdrawing and transferring money.</p>
+          <button class="btn primary" id="empty-open-btn">Open account</button>
+        </div>
+      </section>
+
+      <section id="account-view" class="hidden">
+        <div class="hero">
+          <div class="bank-card" id="bank-card">
+            <div class="card-top">
+              <span class="card-type" id="card-type">Savings</span>
+              <span class="chip"></span>
+            </div>
+            <div class="card-balance-label">Available balance</div>
+            <div class="card-balance" id="card-balance">₹0.00</div>
+            <div class="card-bottom">
+              <div>
+                <div class="card-small">Account holder</div>
+                <div class="card-name" id="card-name">—</div>
+              </div>
+              <div class="right">
+                <div class="card-small">Account no.</div>
+                <div class="card-number" id="card-number">—</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="actions">
+            <button class="action" data-modal="deposit">
+              <span class="a-icon in">↓</span><span>Deposit</span>
+            </button>
+            <button class="action" data-modal="withdraw">
+              <span class="a-icon out">↑</span><span>Withdraw</span>
+            </button>
+            <button class="action" data-modal="transfer">
+              <span class="a-icon tr">⇄</span><span>Transfer</span>
+            </button>
+            <button class="action" id="copy-acc">
+              <span class="a-icon cp">⧉</span><span>Copy A/C no.</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <h3>Recent transactions</h3>
+            <div class="mini-stats">
+              <span class="pill in" id="stat-in">In ₹0</span>
+              <span class="pill out" id="stat-out">Out ₹0</span>
+            </div>
+          </div>
+          <div id="txn-list" class="txn-list"></div>
+          <div id="txn-empty" class="txn-empty hidden">No transactions yet.</div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Modal -->
+  <div class="modal-backdrop hidden" id="modal">
+    <form class="modal" id="modal-form" autocomplete="off">
+      <div class="modal-head">
+        <h3 id="modal-title">Deposit</h3>
+        <button type="button" class="icon-btn" id="modal-close">✕</button>
+      </div>
+      <div id="modal-fields"></div>
+      <p class="form-error hidden" id="modal-error"></p>
+      <button type="submit" class="btn primary full" id="modal-submit">Confirm</button>
+    </form>
+  </div>
+
+  <div id="toast" class="toast"></div>
+  <script src="app.js"></script>
+</body>
+</html>
