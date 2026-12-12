@@ -16,7 +16,7 @@ pipeline {
         stage('maven compile') {
             steps {
                 echo 'This is maven compile stage'
-                directory('backend') {
+                dir('backend') {
                     sh 'mvn -B compile'
                 }
             }
