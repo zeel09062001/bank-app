@@ -35,11 +35,13 @@ pipeline {
             steps {
                 sh 'trivy fs --format table --output trivy-fs-report.txt --severity HIGH,CRITICAL .'
             }
-        }
-        /*stage('Deploy') {
-            steps {
-                echo 'Deploying...'
+            post {
+                always {
+                    archiveArtifacts artifacts: 'trivy-fs-report.txt', allowEmptyArchive: true
+                }
             }
-        }*/
+        }
+
+        
     }
 }
