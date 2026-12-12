@@ -33,7 +33,7 @@ pipeline {
 
         stage('file system scan by trivy') {
             steps {
-                sh 'trivy fs --format table --output trivy-fs-report.txt --serverity HIGH,CRITICAL .'
+                sh 'trivy fs --format table --output trivy-fs-report.txt --severity HIGH,CRITICAL .'
             }
         }
         /*stage('Deploy') {
