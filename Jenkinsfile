@@ -30,6 +30,12 @@ pipeline {
                 }
             }
         }
+
+        stage('file system scan by trivy') {
+            steps {
+                sh 'trivy fs --format table --output trivy-fs-report.txt --serverity HIGH,CRITICAL .'
+            }
+        }
         /*stage('Deploy') {
             steps {
                 echo 'Deploying...'
