@@ -41,7 +41,36 @@ pipeline {
                 }
             }
         }
+        stage('sonar analysis and quality gate') {
+            environment {
+                SCANNER_HOME = tool 'sonarscanner'
+            }
+            steps {
+                withSonarQubeEnv('sonarqube') {
+                    sh '''
 
-        
+                        $SCANNER_HOME/bin/sonar-scanner \
+                        -Dsonar.organization=zeel \
+                        -Dsonar.projectKey=zeel09062001_novabank \
+                        -Dsonar.projectName=novabank \
+                        -Dsonar.sources=backend/src/main/java,frontend/server.js,frontend/public \
+                        -Dsonar.tests=backend/src/test/java \
+                        -Dsonar.java.binaries=backend/target/classes \
+                        -Dsonar.exclusions=**/node_modules/**,**/trivy-*.txt \
+                        -Dsonar.qualitygate.wait=true \
+                        -Dsonar.qualitygate.timeout=60
+                    '''
+                }
+            }
+        }
+        stage ('Maven Package') {
+            steps {
+                echo "This is Maven Package Stage"
+                dir('backend') {
+                    sh 'mvn -B package -DskipTests'
+                }
+            }
+        }
+
     }
 }
