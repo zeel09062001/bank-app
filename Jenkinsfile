@@ -1,6 +1,10 @@
 pipeline {
     agent any
 
+    environment {
+        TMPDIR = '/var/lib/jenkins/tmp'
+    }
+
     tools {
         maven 'maven'
         jdk 'jdk21'
