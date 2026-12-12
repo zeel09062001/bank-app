@@ -74,7 +74,7 @@ pipeline {
 
         stage('docker build') {
             steps {
-                sh 'docker build -t zshekhaliyanovabank-backend:${BUILD_NUMBER} backend'
+                sh 'docker build -t zshekhaliya/novabank-backend:${BUILD_NUMBER} backend'
                 sh 'docker build -t zshekhaliya/novabank-frontend:${BUILD_NUMBER} frontend'
             }
         }
