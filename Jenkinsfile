@@ -63,14 +63,35 @@ pipeline {
                 }
             }
         }
-        stage ('Maven Package') {
+        stage('Maven Package') {
             steps {
-                echo "This is Maven Package Stage"
+                echo 'This is Maven Package Stage'
                 dir('backend') {
                     sh 'mvn -B package -DskipTests'
                 }
             }
         }
 
+        stage('docker build') {
+            steps {
+                sh 'docker build -t zshekhaliyanovabank-backend:${BUILD_NUMBER} backend'
+                sh 'docker build -t zshekhaliya/novabank-frontend:${BUILD_NUMBER} frontend'
+            }
+        }
+        stage('image scan by trivy') {
+            steps {
+                sh 'trivy image --severity HIGH,CRITICAL zshekhaliya/novabank-backend:${BUILD_NUMBER}'
+                sh 'trivy image --severity HIGH,CRITICAL zshekhaliya/novabank-frontend:${BUILD_NUMBER}'
+            }
+        }
+        stage('docker push') {
+            steps {
+                withCredentials([usernamePassword(credentialsId: 'dockerhub', usernameVariable: 'DH_USER', passwordVariable: 'DH_PASS')]) {
+                    sh 'echo $DH_PASS | docker login -u $DH_USER --password-stdin'
+                    sh 'docker push zshekhaliya/novabank-backend:${BUILD_NUMBER}'
+                    sh 'docker push zshekhaliya/novabank-frontend:${BUILD_NUMBER}'
+                }
+            }
+        }
     }
 }
