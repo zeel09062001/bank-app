@@ -3,7 +3,8 @@ pipeline {
 
     environment {
         BACKEND_IMAGE   = "bank-backend"
-        IMAGE_TAG       = "latest"
+        // Short git commit, so every build gets its own image tag and can be traced back to the code
+        IMAGE_TAG       = sh(returnStdout: true, script: 'git rev-parse --short HEAD').trim()
         FRONTEND_IMAGE  = "bank-frontend"
         AWS_REGION  = "us-east-1"
         ECR_REGISTRY = "716145798645.dkr.ecr.us-east-1.amazonaws.com"
@@ -139,8 +140,12 @@ pipeline {
                         sh '''
                 kubectl apply -f k8s-simple/ns.yaml
                 kubectl apply -f k8s-simple/secret.yaml
-                kubectl apply -f k8s-simple/backend.yaml
-                kubectl apply -f k8s-simple/frontend.yaml
+                # The manifests say ":latest"; swap in this build's tag so Kubernetes sees a change and rolls out
+                sed "s|:latest|:${IMAGE_TAG}|" k8s-simple/backend.yaml  | kubectl apply -f -
+                sed "s|:latest|:${IMAGE_TAG}|" k8s-simple/frontend.yaml | kubectl apply -f -
+                # Fail the build if the new pods do not become ready
+                kubectl rollout status deployment/backend  -n $K8S_NAMESPACE --timeout=180s
+                kubectl rollout status deployment/frontend -n $K8S_NAMESPACE --timeout=180s
                 '''
                     }
                 }
