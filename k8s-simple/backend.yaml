@@ -1,0 +1,46 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: backend
+  namespace: bank
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: backend
+  template:
+    metadata:
+      labels:
+        app: backend
+    spec:
+      containers:
+        - name: backend
+          image: 175157388210.dkr.ecr.us-east-1.amazonaws.com/bank-backend:latest
+          ports:
+            - containerPort: 8080
+          env:
+            - name: DB_HOST
+              value: novabank-db.c0bc86agutje.us-east-1.rds.amazonaws.com
+            - name: DB_NAME
+              valueFrom: { secretKeyRef: { name: db-secret, key: POSTGRES_DB }}
+            - name: DB_USER
+              valueFrom: { secretKeyRef: { name: db-secret, key: POSTGRES_USER }}
+            - name: DB_PASSWORD
+              valueFrom: { secretKeyRef: { name: db-secret, key: POSTGRES_PASSWORD }}
+
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: backend
+  namespace: bank
+  labels:
+    app: web-app
+spec:
+  # Omitting 'type' defaults to ClusterIP (internal cluster access only)
+  selector:
+    app: backend
+  ports:
+  - port: 8080
+    targetPort: 8080
