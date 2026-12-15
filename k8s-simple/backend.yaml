@@ -30,6 +30,21 @@ spec:
               valueFrom: { secretKeyRef: { name: db-secret, key: POSTGRES_USER }}
             - name: DB_PASSWORD
               valueFrom: { secretKeyRef: { name: db-secret, key: POSTGRES_PASSWORD }}
+          # Startup: give Spring Boot up to 150 seconds to start before the other probes begin
+          startupProbe:
+            httpGet: { path: /actuator/health/liveness, port: 8080 }
+            periodSeconds: 5
+            failureThreshold: 30
+          # Readiness: only send traffic to a pod that can reach the database
+          readinessProbe:
+            httpGet: { path: /actuator/health/readiness, port: 8080 }
+            periodSeconds: 10
+            failureThreshold: 3
+          # Liveness: restart the container if the app stops responding
+          livenessProbe:
+            httpGet: { path: /actuator/health/liveness, port: 8080 }
+            periodSeconds: 10
+            failureThreshold: 3
 
 
 ---

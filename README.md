@@ -51,7 +51,7 @@ Defined in the [`Jenkinsfile`](Jenkinsfile). Stages run in order and stop at the
 | 8 | Image scan by Trivy | Scans both images |
 | 9 | AWS login to ECR | Signs Docker in to ECR with a Jenkins-stored credential |
 | 10 | Docker PUSH to ECR | Pushes both images, tagged with the short commit hash |
-| 11 | Kubernetes Deployment | Applies the manifests with the new tag and waits for the rollout |
+| 11 | Kubernetes Deployment | Applies the manifests with the new tag and waits until the new pods pass their health checks |
 
 ![Jenkins stage view](docs/images/jenkins-stages.jpg)
 
@@ -91,6 +91,7 @@ Jenkins uses a dedicated IAM user limited to pushing images and describing the c
 
 - **Trivy** scans the source tree and both images.
 - **SonarQube Cloud** runs static analysis, and the pipeline waits for the quality gate.
+- **Health probes:** the backend is only marked ready when it can reach the database, so a bad release fails the build and the previous pods keep serving.
 - **No secrets in git:** the AWS keys and the database password are Jenkins credentials. The pipeline creates the Kubernetes Secret `db-secret` from them at deploy time, and the backend pods restart when the password changes.
 
 ![SonarQube Cloud quality gate](docs/images/sonar.jpg)
@@ -125,7 +126,7 @@ Prerequisites: an EKS cluster (see `eks-main`), and a Jenkins server with JDK 21
 
 - Add JaCoCo coverage and more unit tests
 - Fail the build on new HIGH or CRITICAL image vulnerabilities
-- Add readiness and liveness probes and resource limits
+- Add resource requests and limits
 - Trigger the pipeline from a GitHub webhook
 
 ## Acknowledgement
