@@ -10,7 +10,7 @@ FROM eclipse-temurin:21-jre-alpine
 WORKDIR /app
 COPY --from=build /app/target/app.jar app.jar
 
-RUN addgroup -s -g 1001 app && adduser -S -u 1001 -G app app
+RUN addgroup -S -g 1001 app && adduser -S -u 1001 -G app app
 
 USER 1001
 EXPOSE 8080
