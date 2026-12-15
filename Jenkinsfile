@@ -132,16 +132,27 @@ pipeline {
                 K8S_NAMESPACE = 'bank'
             }
             steps {
-                withCredentials([[ $class: 'AmazonWebServicesCredentialsBinding', credentialsId: 'aws-cred']]) {
+                withCredentials([
+                    [ $class: 'AmazonWebServicesCredentialsBinding', credentialsId: 'aws-cred'],
+                    string(credentialsId: 'db-password', variable: 'DB_PASSWORD')
+                ]) {
                     script {
                         echo 'AWS Login to EKS Started'
                         sh 'aws eks update-kubeconfig --region $AWS_REGION --name $EKS_CLUSTER'
                         echo 'Namespace and deployment in progress'
                         sh '''
                 kubectl apply -f k8s-simple/ns.yaml
-                kubectl apply -f k8s-simple/secret.yaml
-                # The manifests say ":latest"; swap in this build's tag so Kubernetes sees a change and rolls out
-                sed "s|:latest|:${IMAGE_TAG}|" k8s-simple/backend.yaml  | kubectl apply -f -
+                # The database password comes from the Jenkins credential "db-password", never from git.
+                # It is piped in on stdin so it does not appear in the process list or the build log.
+                printf '%s' "$DB_PASSWORD" | kubectl create secret generic db-secret -n $K8S_NAMESPACE \
+                    --from-literal=POSTGRES_DB=bank \
+                    --from-literal=POSTGRES_USER=bank \
+                    --from-file=POSTGRES_PASSWORD=/dev/stdin \
+                    --dry-run=client -o yaml | kubectl apply -f -
+                SECRET_VERSION=$(kubectl get secret db-secret -n $K8S_NAMESPACE -o jsonpath='{.metadata.resourceVersion}')
+                # The manifests say ":latest"; swap in this build's tag so Kubernetes sees a change and rolls out.
+                # The secret version is added too, so a password change restarts the backend pods.
+                sed -e "s|:latest|:${IMAGE_TAG}|" -e "s|SECRET_VERSION|${SECRET_VERSION}|" k8s-simple/backend.yaml | kubectl apply -f -
                 sed "s|:latest|:${IMAGE_TAG}|" k8s-simple/frontend.yaml | kubectl apply -f -
                 # Fail the build if the new pods do not become ready
                 kubectl rollout status deployment/backend  -n $K8S_NAMESPACE --timeout=180s

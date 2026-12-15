@@ -12,6 +12,9 @@ spec:
     metadata:
       labels:
         app: backend
+      annotations:
+        # Replaced by the pipeline with the Secret's version, so pods restart when the password changes
+        db-secret-version: "SECRET_VERSION"
     spec:
       containers:
         - name: backend
