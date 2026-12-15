@@ -7,7 +7,9 @@ REGION="us-east-1"
 DB_ID="novabank-db"
 DB_NAME="bank"
 DB_USER="bank"
-DB_PASS="zeellabs2026"
+# The password is never stored in this file. Set it in your shell first:
+#   read -rs DB_PASS && export DB_PASS
+DB_PASS="${DB_PASS:?Set DB_PASS first:  read -rs DB_PASS && export DB_PASS}"
 DB_CLASS="db.t3.micro"
 DB_STORAGE=20
 PG_MAJOR=16
@@ -124,7 +126,7 @@ Endpoint : $ENDPOINT
 Port     : 5432
 Database : $DB_NAME
 User     : $DB_USER
-Password : $DB_PASS
+Password : (the DB_PASS value you set; not printed)
 
 DBeaver  : Host=$ENDPOINT  Port=5432  Database=$DB_NAME
 Test     : psql "host=$ENDPOINT port=5432 dbname=$DB_NAME user=$DB_USER sslmode=require"
