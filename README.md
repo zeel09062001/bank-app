@@ -55,6 +55,8 @@ Defined in the [`Jenkinsfile`](Jenkinsfile). Stages run in order and stop at the
 
 ![Jenkins stage view](docs/images/jenkins-stages.jpg)
 
+The top row is a full run: all 11 stages in about a minute and a half.
+
 ## Repository layout
 
 ```
@@ -69,6 +71,10 @@ db.sh           Creates the RDS instance, subnet group and security group
 
 - **Backend:** multi-stage build. Maven and the JDK are used only in the build stage; the final image has a JRE and `app.jar`, and runs as a non-root user.
 - **Frontend:** production dependencies only, package managers removed, runs as a non-root user.
+
+Each build pushes both images to Amazon ECR tagged with the short commit hash:
+
+![ECR images tagged by commit](docs/images/ecr.jpg)
 
 ## Infrastructure
 
@@ -127,6 +133,7 @@ Prerequisites: an EKS cluster (see `eks-main`), and a Jenkins server with JDK 21
 - Add JaCoCo coverage and more unit tests
 - Fail the build on new HIGH or CRITICAL image vulnerabilities
 - Add resource requests and limits
+- Limit the Jenkins user to the `bank` namespace instead of cluster admin
 - Trigger the pipeline from a GitHub webhook
 
 ## Acknowledgement
