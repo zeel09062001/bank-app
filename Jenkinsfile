@@ -2,7 +2,13 @@ pipeline {
     agent any
 
     environment {
-        TMPDIR = '/var/lib/jenkins/tmp'
+        BACKEND_IMAGE   = "bank-backend"
+        IMAGE_TAG       = "latest"
+        FRONTEND_IMAGE  = "bank-frontend"
+        AWS_REGION  = "us-east-1"
+        ECR_REGISTRY = "716145798645.dkr.ecr.us-east-1.amazonaws.com"
+        BACKEND_FULL = "${ECR_REGISTRY}/${BACKEND_IMAGE}:${IMAGE_TAG}"
+        FRONTEND_FULL = "${ECR_REGISTRY}/${FRONTEND_IMAGE}:${IMAGE_TAG}"
     }
 
     tools {
@@ -76,24 +82,67 @@ pipeline {
             }
         }
 
-        stage('docker build') {
+        stage('Docker Build') {
             steps {
-                sh 'docker build -t zshekhaliya/novabank-backend:$BUILD_NUMBER backend'
-                sh 'docker build -t zshekhaliya/novabank-frontend:$BUILD_NUMBER frontend'
+                echo 'Docker Build Started'
+                sh '''
+                    docker build --pull -t ${BACKEND_IMAGE}:${IMAGE_TAG} backend
+                    docker build --pull -t ${FRONTEND_IMAGE}:${IMAGE_TAG} frontend
+                '''
             }
         }
-        stage('image scan by trivy') {
+
+        stage('Image scan by Trivy') {
             steps {
-                sh 'trivy image --severity HIGH,CRITICAL zshekhaliya/novabank-backend:$BUILD_NUMBER'
-                sh 'trivy image --severity HIGH,CRITICAL zshekhaliya/novabank-frontend:$BUILD_NUMBER'
+                echo 'trivy scan started'
+                sh '''
+                for IMAGE in ${BACKEND_IMAGE}:${IMAGE_TAG} ${FRONTEND_IMAGE}:${IMAGE_TAG}; do
+                TMPDIR=/var/lib/jenkins/tmp trivy image --no-progress --severity HIGH,CRITICAL --exit-code 0 $IMAGE
+                done
+             '''
             }
         }
-        stage('docker push') {
+        stage('AWS login to ECR') {
             steps {
-                withCredentials([usernamePassword(credentialsId: 'dockerhub', usernameVariable: 'DH_USER', passwordVariable: 'DH_PASS')]) {
-                    sh 'echo $DH_PASS | docker login -u $DH_USER --password-stdin'
-                    sh 'docker push zshekhaliya/novabank-backend:$BUILD_NUMBER'
-                    sh 'docker push zshekhaliya/novabank-frontend:$BUILD_NUMBER'
+                withCredentials([[ $class: 'AmazonWebServicesCredentialsBinding', credentialsId: 'aws-cred']]) {
+                    echo 'AWS ECR Login Started'
+                    sh '''
+                aws ecr get-login-password --region $AWS_REGION | \
+                docker login --username AWS --password-stdin $ECR_REGISTRY
+                '''
+                }
+            }
+        }
+        stage('Docker PUSH to ECR') {
+            steps {
+                echo 'Docker Push Started'
+                sh '''
+            docker tag ${BACKEND_IMAGE}:${IMAGE_TAG} $BACKEND_FULL
+            docker tag ${FRONTEND_IMAGE}:${IMAGE_TAG} $FRONTEND_FULL
+            docker push $BACKEND_FULL
+            docker push $FRONTEND_FULL
+            '''
+            }
+        }
+
+        stage('Kubernetes Deployment') {
+            environment {
+                EKS_CLUSTER = 'demoeks'
+                K8S_NAMESPACE = 'bank'
+            }
+            steps {
+                withCredentials([[ $class: 'AmazonWebServicesCredentialsBinding', credentialsId: 'aws-cred']]) {
+                    script {
+                        echo 'AWS Login to EKS Started'
+                        sh 'aws eks update-kubeconfig --region $AWS_REGION --name $EKS_CLUSTER'
+                        echo 'Namespace and deployment in progress'
+                        sh '''
+                kubectl apply -f k8s-simple/ns.yaml
+                kubectl apply -f k8s-simple/secret.yaml
+                kubectl apply -f k8s-simple/backend.yaml
+                kubectl apply -f k8s-simple/frontend.yaml
+                '''
+                    }
                 }
             }
         }
