@@ -15,12 +15,12 @@ spec:
     spec:
       containers:
         - name: backend
-          image: 175157388210.dkr.ecr.us-east-1.amazonaws.com/bank-backend:latest
+          image: 716145798645.dkr.ecr.us-east-1.amazonaws.com/bank-backend:latest
           ports:
             - containerPort: 8080
           env:
             - name: DB_HOST
-              value: novabank-db.c0bc86agutje.us-east-1.rds.amazonaws.com
+              value: novabank-db.cy3g4yi401is.us-east-1.rds.amazonaws.com
             - name: DB_NAME
               valueFrom: { secretKeyRef: { name: db-secret, key: POSTGRES_DB }}
             - name: DB_USER

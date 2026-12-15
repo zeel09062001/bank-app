@@ -2,8 +2,13 @@ pipeline {
     agent any
 
     environment {
-        BACKEND_IMAGE = 'bank'
-        TMPDIR = '/var/lib/jenkins/tmp'
+        BACKEND_IMAGE   = "bank-backend"
+        IMAGE_TAG       = "latest"
+        FRONTEND_IMAGE  = "bank-frontend"
+        AWS_REGION  = "us-east-1"
+        ECR_REGISTRY = "716145798645.dkr.ecr.us-east-1.amazonaws.com"
+        BACKEND_FULL = "${ECR_REGISTRY}/${BACKEND_IMAGE}:${IMAGE_TAG}"
+        FRONTEND_FULL = "${ECR_REGISTRY}/${FRONTEND_IMAGE}:${IMAGE_TAG}"
     }
 
     tools {
@@ -77,6 +82,16 @@ pipeline {
             }
         }
 
+        stage('Docker Build') {
+            steps {
+                echo 'Docker Build Started'
+                sh '''
+                    docker build --pull -t ${BACKEND_IMAGE}:${IMAGE_TAG} backend
+                    docker build --pull -t ${FRONTEND_IMAGE}:${IMAGE_TAG} frontend
+                '''
+            }
+        }
+
         stage('Image scan by Trivy') {
             steps {
                 echo 'trivy scan started'
@@ -87,49 +102,49 @@ pipeline {
              '''
             }
         }
-        stage('AWS login to ECR') {
-            steps {
-                withCredentials([[ $class: 'AmazonWebServicesCredentialsBinding', credentialsId: 'aws-cred']]) {
-                    echo 'AWS ECR Login Started'
-                    sh '''
-                aws ecr get-login-password --region $AWS_REGION | \
-                docker login --username AWS --password-stdin $ECR_REGISTRY
-                '''
-                }
-            }
-        }
-        stage('Docker PUSH to ECR') {
-            steps {
-                echo 'Docker Push Started'
-                sh '''
-            docker tag ${BACKEND_IMAGE}:${IMAGE_TAG} $BACKEND_FULL
-            docker tag ${FRONTEND_IMAGE}:${IMAGE_TAG} $FRONTEND_FULL
-            docker push $BACKEND_FULL
-            docker push $FRONTEND_FULL
-            '''
-            }
-        }
+        // stage('AWS login to ECR') {
+        //     steps {
+        //         withCredentials([[ $class: 'AmazonWebServicesCredentialsBinding', credentialsId: 'aws-cred']]) {
+        //             echo 'AWS ECR Login Started'
+        //             sh '''
+        //         aws ecr get-login-password --region $AWS_REGION | \
+        //         docker login --username AWS --password-stdin $ECR_REGISTRY
+        //         '''
+        //         }
+        //     }
+        // }
+        // stage('Docker PUSH to ECR') {
+        //     steps {
+        //         echo 'Docker Push Started'
+        //         sh '''
+        //     docker tag ${BACKEND_IMAGE}:${IMAGE_TAG} $BACKEND_FULL
+        //     docker tag ${FRONTEND_IMAGE}:${IMAGE_TAG} $FRONTEND_FULL
+        //     docker push $BACKEND_FULL
+        //     docker push $FRONTEND_FULL
+        //     '''
+        //     }
+        // }
 
-        stage('Kubernetes Deployment') {
-            environment {
-                EKS_CLUSTER = 'demoeks'
-                K8S_NAMESPACE = 'bank'
-            }
-            steps {
-                withCredentials([[ $class: 'AmazonWebServicesCredentialsBinding', credentialsId: 'aws-cred']]) {
-                    script {
-                        echo 'AWS Login to EKS Started'
-                        sh 'aws eks update-kubeconfig --region $AWS_REGION --name $EKS_CLUSTER'
-                        echo 'Namespace and deployment in progress'
-                        sh '''
-                kubectl apply -f k8s-simple/ns.yaml
-                kubectl apply -f k8s-simple/secret.yaml
-                kubectl apply -f k8s-simple/backend.yaml
-                kubectl apply -f k8s-simple/frontend.yaml
-                '''
-                    }
-                }
-            }
-        }
+        // stage('Kubernetes Deployment') {
+        //     environment {
+        //         EKS_CLUSTER = 'demoeks'
+        //         K8S_NAMESPACE = 'bank'
+        //     }
+        //     steps {
+        //         withCredentials([[ $class: 'AmazonWebServicesCredentialsBinding', credentialsId: 'aws-cred']]) {
+        //             script {
+        //                 echo 'AWS Login to EKS Started'
+        //                 sh 'aws eks update-kubeconfig --region $AWS_REGION --name $EKS_CLUSTER'
+        //                 echo 'Namespace and deployment in progress'
+        //                 sh '''
+        //         kubectl apply -f k8s-simple/ns.yaml
+        //         kubectl apply -f k8s-simple/secret.yaml
+        //         kubectl apply -f k8s-simple/backend.yaml
+        //         kubectl apply -f k8s-simple/frontend.yaml
+        //         '''
+        //             }
+        //         }
+        //     }
+        // }
     }
 }
