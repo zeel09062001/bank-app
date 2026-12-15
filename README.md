@@ -60,7 +60,7 @@ Defined in the [`Jenkinsfile`](Jenkinsfile). Stages run in order and stop at the
 ```
 backend/        Spring Boot API and its multi-stage Dockerfile
 frontend/       Express server, static UI and its Dockerfile
-k8s-simple/     Namespace, Secret, Deployments and Services
+k8s-simple/     Namespace, Deployments and Services
 Jenkinsfile     The pipeline
 db.sh           Creates the RDS instance, subnet group and security group
 ```
@@ -91,6 +91,7 @@ Jenkins uses a dedicated IAM user limited to pushing images and describing the c
 
 - **Trivy** scans the source tree and both images.
 - **SonarQube Cloud** runs static analysis, and the pipeline waits for the quality gate.
+- **No secrets in git:** the AWS keys and the database password are Jenkins credentials. The pipeline creates the Kubernetes Secret `db-secret` from them at deploy time, and the backend pods restart when the password changes.
 
 ![SonarQube Cloud quality gate](docs/images/sonar.jpg)
 
@@ -98,9 +99,10 @@ Jenkins uses a dedicated IAM user limited to pushing images and describing the c
 
 Prerequisites: an EKS cluster (see `eks-main`), and a Jenkins server with JDK 21, Maven, Node.js, Docker, Trivy, the AWS CLI and `kubectl`.
 
-1. Create the database, then copy the endpoint it prints into `DB_HOST` in `k8s-simple/backend.yaml`:
+1. Create the database, then copy the endpoint it prints into `DB_HOST` in `k8s-simple/backend.yaml`. The script reads the password from the `DB_PASS` environment variable, so type it at the prompt:
 
    ```bash
+   read -rs DB_PASS && export DB_PASS
    bash db.sh
    ```
 
@@ -111,7 +113,7 @@ Prerequisites: an EKS cluster (see `eks-main`), and a Jenkins server with JDK 21
    aws ecr create-repository --repository-name bank-frontend --region us-east-1
    ```
 
-3. In Jenkins, add an AWS credential with the ID `aws-cred`, a SonarQube server named `sonarserver`, and tools named `maven`, `jdk21` and `sonarscanner`.
+3. In Jenkins, add an AWS credential with the ID `aws-cred`, a "Secret text" credential with the ID `db-password` holding the database password, a SonarQube server named `sonarserver`, and tools named `maven`, `jdk21` and `sonarscanner`.
 4. Create a pipeline job that reads the `Jenkinsfile` from the `prod` branch, and run it.
 5. Get the application address:
 
@@ -121,7 +123,6 @@ Prerequisites: an EKS cluster (see `eks-main`), and a Jenkins server with JDK 21
 
 ## Planned improvements
 
-- Move the database credentials out of the repository into Jenkins credentials or AWS Secrets Manager
 - Add JaCoCo coverage and more unit tests
 - Fail the build on new HIGH or CRITICAL image vulnerabilities
 - Add readiness and liveness probes and resource limits
