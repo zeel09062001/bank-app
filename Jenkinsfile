@@ -97,7 +97,7 @@ pipeline {
                 echo 'trivy scan started'
                 sh '''
                 for IMAGE in ${BACKEND_IMAGE}:${IMAGE_TAG} ${FRONTEND_IMAGE}:${IMAGE_TAG}; do
-                trivy image --no-progress --severity HIGH,CRITICAL --exit-code 0 $IMAGE
+                TMPDIR=/var/lib/jenkins/tmp trivy image --no-progress --severity HIGH,CRITICAL --exit-code 0 $IMAGE
                 done
              '''
             }
