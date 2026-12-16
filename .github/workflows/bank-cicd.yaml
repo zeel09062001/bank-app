@@ -10,12 +10,13 @@ permissions:
 
 env:
   BACKEND_IMAGE: bank-backend
-  IMAGE_TAG: latest
+  # The commit being built, so every image can be traced to its code and each build rolls out
+  IMAGE_TAG: ${{ github.sha }}
   FRONTEND_IMAGE: bank-frontend
   AWS_REGION: us-east-1
-  ECR_REGISTRY: 175157388210.dkr.ecr.us-east-1.amazonaws.com
-  BACKEND_FULL: 175157388210.dkr.ecr.us-east-1.amazonaws.com/bank-backend:latest
-  FRONTEND_FULL: 175157388210.dkr.ecr.us-east-1.amazonaws.com/bank-frontend:latest
+  ECR_REGISTRY: 716145798645.dkr.ecr.us-east-1.amazonaws.com
+  BACKEND_FULL: 716145798645.dkr.ecr.us-east-1.amazonaws.com/bank-backend:${{ github.sha }}
+  FRONTEND_FULL: 716145798645.dkr.ecr.us-east-1.amazonaws.com/bank-frontend:${{ github.sha }}
 
 jobs:
   build-deploy:
@@ -93,8 +94,8 @@ jobs:
         run: |
           mvn -B -f backend/pom.xml test-compile org.sonarsource.scanner.maven:sonar-maven-plugin:sonar \
             -Dsonar.projectBaseDir=. \
-            -Dsonar.organization=bkrrajmali \
-            -Dsonar.projectKey=bkrrajmali_novabank \
+            -Dsonar.organization=zeel09062001 \
+            -Dsonar.projectKey=zeel09062001_novabank \
             -Dsonar.projectName=novabank \
             -Dsonar.sources=src/main/java,server.js,public \
             -Dsonar.tests=src/test/java \
