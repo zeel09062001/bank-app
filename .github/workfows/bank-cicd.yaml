@@ -1,0 +1,104 @@
+name: Bankapp CI/CD
+
+on:
+  push:
+    branches: [prod]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  BACKEND_IMAGE: bank-backend
+  IMAGE_TAG: latest
+  FRONTEND_IMAGE: bank-frontend
+  AWS_REGION: us-east-1
+  ECR_REGISTRY: 175157388210.dkr.ecr.us-east-1.amazonaws.com
+  BACKEND_FULL: 175157388210.dkr.ecr.us-east-1.amazonaws.com/bank-backend:latest
+  FRONTEND_FULL: 175157388210.dkr.ecr.us-east-1.amazonaws.com/bank-frontend:latest
+
+jobs:
+  build-deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: CheckOut From Git
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Setup JDK21 and Maven
+        uses: actions/setup-java@v6
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+          cache: 'maven'
+          cache-dependency-path: backend/pom.xml
+
+      - name: Maven Compile
+        working-directory: backend
+        run: |
+          echo "This is Maven Compile Stage"
+          mvn -B compile
+
+      - name: Maven Test
+        working-directory: backend
+        run: |
+          echo "This is Maven Compile Test"
+          mvn -B test
+
+      - name: Upload Test Reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: surefire-reports
+          path: backend/target/surefire-reports
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Frontend test
+        working-directory: frontend
+        run: |
+          echo "This is Frontend NodeJs test Stage"
+          npm install
+          npm test
+
+      - name: Install trivy
+        run: |
+          echo "Installation of Trivy"
+          sudo apt-get update -y
+          sudo apt-get install -y wget gnupg
+          wget -qO - https://aquasecurity.github.io/trivy-repo/deb/public.key | gpg --dearmor | sudo tee /usr/share/keyrings/trivy.gpg > /dev/null
+          echo "deb [signed-by=/usr/share/keyrings/trivy.gpg] https://aquasecurity.github.io/trivy-repo/deb generic main" | sudo tee -a /etc/apt/sources.list.d/trivy.list
+          sudo apt-get update -y
+          sudo apt-get install -y trivy
+
+      - name: File System Scan By Trivy
+        run: |
+          echo "Trivy Scan Started"
+          trivy fs --format table --output trivy-fs-report.txt --severity HIGH,CRITICAL .
+
+      - name: Upload Trivy FileSystem Report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: trivy-fs-report
+          path: trivy-fs-report.txt
+
+      - name: Sonar Analysis and Quality Gate
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        run: |
+          mvn -B -f backend/pom.xml test-compile org.sonarsource.scanner.maven:sonar-maven-plugin:sonar \
+            -Dsonar.projectBaseDir=. \
+            -Dsonar.organization=bkrrajmali \
+            -Dsonar.projectKey=bkrrajmali_novabank \
+            -Dsonar.projectName=novabank \
+            -Dsonar.sources=src/main/java,server.js,public \
+            -Dsonar.tests=src/test/java \
+            -Dsonar.java.binaries=target/classes \
+            -Dsonar.exclusions=**/node_modules/**,**/trivy-*.txt \
+            -Dsonar.qualitygate.wait=true \
+            -Dsonar.qualitygate.timeout=60
