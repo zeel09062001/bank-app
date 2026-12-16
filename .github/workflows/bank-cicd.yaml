@@ -93,11 +93,11 @@ jobs:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
         run: |
           mvn -B -f backend/pom.xml test-compile org.sonarsource.scanner.maven:sonar-maven-plugin:sonar \
-            -Dsonar.projectBaseDir=. \
+            -Dsonar.projectBaseDir=${{ github.workspace }} \
             -Dsonar.organization=zeel09062001 \
             -Dsonar.projectKey=zeel09062001_novabank \
             -Dsonar.projectName=novabank \
-            -Dsonar.sources=src/main/java,server.js,public \
+            -Dsonar.sources=src/main/java,${{ github.workspace }}/frontend/server.js,${{ github.workspace }}/frontend/public \
             -Dsonar.tests=src/test/java \
             -Dsonar.java.binaries=target/classes \
             -Dsonar.exclusions=**/node_modules/**,**/trivy-*.txt \
