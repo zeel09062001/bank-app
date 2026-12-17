@@ -89,17 +89,14 @@ jobs:
           path: trivy-fs-report.txt
 
       - name: Sonar Analysis and Quality Gate
+        working-directory: backend
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
         run: |
-          mvn -B -f backend/pom.xml test-compile org.sonarsource.scanner.maven:sonar-maven-plugin:sonar \
-            -Dsonar.projectBaseDir=${{ github.workspace }} \
-            -Dsonar.organization=zeel09062001 \
-            -Dsonar.projectKey=zeel09062001_novabank \
+          mvn -B test-compile org.sonarsource.scanner.maven:sonar-maven-plugin:5.9.0.7382:sonar \
+            -Dsonar.host.url=https://sonarcloud.io \
+            -Dsonar.organization=bkrrajmali \
+            -Dsonar.projectKey=bkrrajmali_novabank \
             -Dsonar.projectName=novabank \
-            -Dsonar.sources=src/main/java,${{ github.workspace }}/frontend/server.js,${{ github.workspace }}/frontend/public \
-            -Dsonar.tests=src/test/java \
-            -Dsonar.java.binaries=target/classes \
-            -Dsonar.exclusions=**/node_modules/**,**/trivy-*.txt \
             -Dsonar.qualitygate.wait=true \
             -Dsonar.qualitygate.timeout=60
