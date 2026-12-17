@@ -102,7 +102,7 @@ jobs:
             -Dsonar.qualitygate.wait=true \
             -Dsonar.qualitygate.timeout=300 \
       - name: Docker Build
-        run:
+        run: |
           docker build -t $BACKEND_FULL backend
           docker build -t $FRONTEND_FULL frontend
 
