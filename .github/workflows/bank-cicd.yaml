@@ -95,8 +95,8 @@ jobs:
         run: |
           mvn -B test-compile org.sonarsource.scanner.maven:sonar-maven-plugin:5.9.0.7382:sonar \
             -Dsonar.host.url=https://sonarcloud.io \
-            -Dsonar.organization=bkrrajmali \
-            -Dsonar.projectKey=bkrrajmali_novabank \
+            -Dsonar.organization=zeel09062001 \
+            -Dsonar.projectKey=zeel09062001_novabank \
             -Dsonar.projectName=novabank \
             -Dsonar.qualitygate.wait=true \
             -Dsonar.qualitygate.timeout=60
