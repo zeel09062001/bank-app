@@ -120,3 +120,22 @@ jobs:
         run: |
           docker push $BACKEND_FULL
           docker push $FRONTEND_FULL
+          
+      - name: Kubernetes Deployment
+        env:
+          DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
+        run: |
+          aws eks update-kubeconfig --region $AWS_REGION --name demoeks
+          kubectl apply -f k8s-simple/ns.yaml
+
+          printf '%s' "$DB_PASSWORD" | kubectl create secret generic db-secret -n bank \
+            --from-literal=POSTGRES_DB=bank --from-literal=POSTGRES_USER=bank \
+            --from-file=POSTGRES_PASSWORD=/dev/stdin --dry-run=client -o yaml | kubectl apply -f -
+          SECRET_VERSION=$(kubectl get secret db-secret -n bank -o jsonpath='{.metadata.resourceVersion}')
+
+          sed -e "s|:latest|:${IMAGE_TAG}|" -e "s|SECRET_VERSION|${SECRET_VERSION}|" k8s-simple/backend.yaml | kubectl apply -f -
+          sed "s|:latest|:${IMAGE_TAG}|" k8s-simple/frontend.yaml | kubectl apply -f -
+
+          # Fail the run if the new pods do not become ready
+          kubectl rollout status deployment/backend  -n bank --timeout=180s
+          kubectl rollout status deployment/frontend -n bank --timeout=180s
