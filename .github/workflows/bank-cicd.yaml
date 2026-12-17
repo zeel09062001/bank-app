@@ -100,4 +100,4 @@ jobs:
             -Dsonar.projectName=novabank \
             -Dsonar.branch.name=master \
             -Dsonar.qualitygate.wait=true \
-            -Dsonar.qualitygate.timeout=60 \
+            -Dsonar.qualitygate.timeout=300
