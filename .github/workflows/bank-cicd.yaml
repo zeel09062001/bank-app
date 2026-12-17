@@ -100,7 +100,7 @@ jobs:
             -Dsonar.projectName=novabank \
             -Dsonar.branch.name=master \
             -Dsonar.qualitygate.wait=true \
-            -Dsonar.qualitygate.timeout=300 \
+            -Dsonar.qualitygate.timeout=300 
       - name: Docker Build
         run: |
           docker build -t $BACKEND_FULL backend
