@@ -98,5 +98,6 @@ jobs:
             -Dsonar.organization=zeel09062001 \
             -Dsonar.projectKey=zeel09062001_novabank \
             -Dsonar.projectName=novabank \
+            -Dsonar.branch.name=master \
             -Dsonar.qualitygate.wait=true \
-            -Dsonar.qualitygate.timeout=60
+            -Dsonar.qualitygate.timeout=60 \
